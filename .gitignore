@@ -1,0 +1,8 @@
+.env
+chroma_db/
+wiki/
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/

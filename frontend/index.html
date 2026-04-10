@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAG vs LLM Wiki — ISRO Missions Demo</title>
+    <style>
+        :root {
+            --rag-bg: #fff5f5;
+            --rag-border: #e53e3e;
+            --rag-accent: #c53030;
+            --rag-light: #fed7d7;
+            --wiki-bg: #f0fff4;
+            --wiki-border: #38a169;
+            --wiki-accent: #276749;
+            --wiki-light: #c6f6d5;
+            --bg: #f7fafc;
+            --text: #1a202c;
+            --muted: #718096;
+            --card-bg: #ffffff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        header {
+            background: linear-gradient(135deg, #1a202c 0%, #2d3748 100%);
+            color: white;
+            padding: 1.5rem 2rem;
+            text-align: center;
+        }
+
+        header h1 { font-size: 1.75rem; font-weight: 700; margin-bottom: 0.25rem; }
+        header p { color: #a0aec0; font-size: 0.9rem; }
+
+        .container { max-width: 1400px; margin: 0 auto; padding: 1.5rem; }
+
+        .setup-bar {
+            display: flex; gap: 1rem; align-items: center;
+            margin-bottom: 1.5rem; padding: 1rem;
+            background: var(--card-bg); border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .setup-bar button {
+            padding: 0.5rem 1.25rem; border: none; border-radius: 6px;
+            font-weight: 600; cursor: pointer; font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+
+        .btn-primary { background: #4299e1; color: white; }
+        .btn-primary:hover { background: #3182ce; }
+        .btn-danger { background: #e53e3e; color: white; }
+        .btn-danger:hover { background: #c53030; }
+        .btn-secondary { background: #edf2f7; color: #4a5568; }
+        .btn-secondary:hover { background: #e2e8f0; }
+
+        .status { margin-left: auto; font-size: 0.85rem; color: var(--muted); }
+        .status.loading { color: #d69e2e; }
+        .status.done { color: #38a169; }
+        .status.error { color: #e53e3e; }
+
+        .test-nav {
+            display: flex; gap: 0.5rem; margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .test-nav button {
+            padding: 0.6rem 1rem; border: 2px solid #e2e8f0;
+            border-radius: 8px; background: var(--card-bg);
+            cursor: pointer; font-size: 0.8rem; font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .test-nav button:hover { border-color: #4299e1; }
+        .test-nav button.active {
+            border-color: #4299e1; background: #ebf8ff; color: #2b6cb0;
+        }
+
+        .comparison {
+            display: grid; grid-template-columns: 1fr 1fr;
+            gap: 1.5rem; margin-bottom: 1.5rem;
+        }
+
+        .panel {
+            background: var(--card-bg); border-radius: 10px;
+            border: 2px solid; overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+
+        .panel.rag { border-color: var(--rag-border); }
+        .panel.wiki { border-color: var(--wiki-border); }
+
+        .panel-header {
+            padding: 0.75rem 1.25rem; font-weight: 700;
+            font-size: 0.95rem; display: flex; align-items: center; gap: 0.5rem;
+        }
+
+        .panel.rag .panel-header { background: var(--rag-light); color: var(--rag-accent); }
+        .panel.wiki .panel-header { background: var(--wiki-light); color: var(--wiki-accent); }
+
+        .panel-body { padding: 1.25rem; }
+
+        .question-box {
+            background: #edf2f7; border-radius: 8px;
+            padding: 1rem; margin-bottom: 1.5rem;
+            font-style: italic; font-size: 0.95rem;
+        }
+
+        .section-label {
+            font-size: 0.75rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.05em;
+            margin-bottom: 0.5rem;
+        }
+
+        .panel.rag .section-label { color: var(--rag-accent); }
+        .panel.wiki .section-label { color: var(--wiki-accent); }
+
+        .chunks-list {
+            max-height: 300px; overflow-y: auto;
+            margin-bottom: 1rem; font-size: 0.8rem;
+        }
+
+        .chunk {
+            background: var(--rag-bg); border: 1px solid var(--rag-light);
+            border-radius: 6px; padding: 0.75rem; margin-bottom: 0.5rem;
+        }
+
+        .chunk-meta {
+            font-size: 0.7rem; color: var(--muted);
+            margin-bottom: 0.25rem; font-weight: 600;
+        }
+
+        .articles-list {
+            max-height: 120px; overflow-y: auto;
+            margin-bottom: 1rem; font-size: 0.8rem;
+        }
+
+        .article-tag {
+            display: inline-block; background: var(--wiki-bg);
+            border: 1px solid var(--wiki-light); border-radius: 4px;
+            padding: 0.15rem 0.5rem; margin: 0.15rem;
+            font-size: 0.75rem; color: var(--wiki-accent);
+        }
+
+        .answer {
+            background: #f7fafc; border-radius: 6px;
+            padding: 1rem; font-size: 0.9rem;
+            line-height: 1.7; white-space: pre-wrap;
+        }
+
+        .callout {
+            background: #fffff0; border: 2px solid #ecc94b;
+            border-radius: 10px; padding: 1.25rem; margin-top: 1.5rem;
+        }
+
+        .callout h3 { color: #975a16; font-size: 0.95rem; margin-bottom: 0.5rem; }
+        .callout p { font-size: 0.85rem; color: #744210; margin-bottom: 0.5rem; }
+
+        .staleness-toggle {
+            display: flex; gap: 0.5rem; margin-bottom: 1rem;
+            justify-content: center;
+        }
+
+        .staleness-toggle button {
+            padding: 0.5rem 1.5rem; border: 2px solid #e2e8f0;
+            border-radius: 6px; background: var(--card-bg);
+            cursor: pointer; font-weight: 600; font-size: 0.85rem;
+        }
+
+        .staleness-toggle button.active-a {
+            border-color: #d69e2e; background: #fffff0; color: #975a16;
+        }
+
+        .staleness-toggle button.active-b {
+            border-color: #805ad5; background: #faf5ff; color: #553c9a;
+        }
+
+        .loading-spinner {
+            display: inline-block; width: 16px; height: 16px;
+            border: 2px solid #e2e8f0; border-top: 2px solid #4299e1;
+            border-radius: 50%; animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .empty-state {
+            text-align: center; color: var(--muted);
+            padding: 3rem; font-size: 0.9rem;
+        }
+
+        @media (max-width: 900px) {
+            .comparison { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>RAG vs LLM Wiki — Comparison Demo</h1>
+        <p>Demonstrating 5 failure modes of conventional RAG vs Karpathy's LLM Wiki approach — ISRO Space Missions</p>
+    </header>
+
+    <div class="container">
+        <div class="setup-bar">
+            <button class="btn-primary" onclick="setup()">Initialize Both Pipelines</button>
+            <button class="btn-danger" onclick="resetAll()">Reset All</button>
+            <span id="status" class="status"></span>
+        </div>
+
+        <div class="test-nav" id="testNav"></div>
+
+        <div id="content">
+            <div class="empty-state">
+                Click "Initialize Both Pipelines" first, then select a test case above.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API = '';
+
+        const TEST_CASES = [
+            {
+                id: 'cross_document',
+                name: 'Test 1: Cross-Document Synthesis',
+                question: "Trace India's complete scientific journey to confirm water on the Moon. What did each mission contribute, how did each build on the previous, and what is the current scientific picture?",
+                why_rag_fails: "RAG retrieves water-related chunks from each document in isolation. It surfaces individual facts (M3 detected hydroxyl, DFSAR mapped cold traps, Pragyan found sulfur) but cannot reconstruct the coherent detection → mapping → confirmation narrative chain because the chunks lack cross-references.",
+                why_wiki_wins: "The wiki compiler created a unified 'Lunar Water Discovery' article that explicitly traces the three-mission progression: Ch1's 2.8-3.0μm spectroscopic detection → Ch2's DFSAR polar cold trap mapping → Ch3's in-situ surface chemistry confirmation. The causal chain is a first-class fact in the wiki.",
+            },
+            {
+                id: 'causal_chain',
+                name: 'Test 2: Causal Chain',
+                question: "Why did ISRO specifically choose the lunar south pole for Chandrayaan-3? What was the complete chain of scientific evidence driving that decision?",
+                why_rag_fails: "RAG retrieves 'south pole' chunks from all three Chandrayaan docs but treats them as independent facts. It misses the causal mechanism: Ch1 hydroxyl hint → Ch2 cold trap mapping → Ch3 targeted landing. The chunks don't encode causality.",
+                why_wiki_wins: "The wiki compiler created a 'South Pole Landing Decision' article making the three-step causal chain an explicit first-class fact: hydroxyl detection motivated cold trap mapping, which identified viable landing sites, which determined Ch3's coordinates.",
+            },
+            {
+                id: 'synonym',
+                name: 'Test 3: Synonym Collapse',
+                question: "What cost innovations has ISRO demonstrated across its planetary exploration program?",
+                why_rag_fails: "The query says 'cost innovations' but documents use different terms: 'frugal engineering' (Ch3), 'frugal space science' / 'cost-effective interplanetary' (Mangalyaan), 'low-budget high-science-return' (Aditya-L1). Semantic embeddings partially match but miss the full picture because vocabulary varies.",
+                why_wiki_wins: "The wiki compiler normalized all variants under a canonical 'ISRO Frugal Engineering Philosophy' article with a full alias list. One query hits everything because synonyms were resolved at compile time.",
+            },
+            {
+                id: 'inference',
+                name: 'Test 4: Implicit Inference',
+                question: "Based on ISRO's demonstrated mission capabilities, is India technically ready to attempt a crewed lunar mission? What capabilities exist and what gaps remain?",
+                why_rag_fails: "No document mentions crewed missions. RAG either returns empty results, retrieves tangentially related chunks, or the LLM hallucinates an answer from outside knowledge — violating the 'only use retrieved context' constraint.",
+                why_wiki_wins: "The wiki compiler created an 'ISRO Capability Assessment' article that explicitly infers from combined evidence: soft landing ✓ (Ch3), deep-space navigation ✓ (Mangalyaan), precision orbital positioning ✓ (Aditya-L1), life support systems: NOT evidenced — gap identified.",
+            },
+            {
+                id: 'staleness',
+                name: 'Test 5: Staleness / Lucas Critique',
+                question: "What is the current status of Chandrayaan-2? Was any data recovered from Vikram?",
+                why_rag_fails: "Phase A: RAG gives a clean answer from the original doc (partially successful, no data recovered). Phase B: After adding the updated doc, RAG has BOTH documents in the vector store. It retrieves contradictory chunks — one saying 'no data recovered' and another saying '17 seconds of telemetry recovered'. The LLM hedges or serves stale data.",
+                why_wiki_wins: "Phase A: Wiki gives the same clean old answer. Phase B: The wiki linter detects the conflict between old and new status, resolves it by preferring the 2023 update, rewrites the Ch2 article with 'SUBSTANTIALLY SUCCESSFUL' status, and removes the old 'PARTIALLY SUCCESSFUL' claim entirely.",
+                is_staleness: true,
+            },
+        ];
+
+        // Render test navigation
+        const nav = document.getElementById('testNav');
+        TEST_CASES.forEach(tc => {
+            const btn = document.createElement('button');
+            btn.textContent = tc.name;
+            btn.onclick = () => selectTest(tc.id);
+            btn.id = `nav-${tc.id}`;
+            nav.appendChild(btn);
+        });
+
+        let activeTest = null;
+
+        function setStatus(msg, cls = '') {
+            const el = document.getElementById('status');
+            el.textContent = msg;
+            el.className = `status ${cls}`;
+        }
+
+        async function setup() {
+            setStatus('Initializing pipelines...', 'loading');
+            try {
+                const resp = await fetch(`${API}/api/setup`, { method: 'POST' });
+                if (!resp.ok) throw new Error(await resp.text());
+                const data = await resp.json();
+                setStatus(`Ready — ${data.rag_chunks} RAG chunks, ${data.wiki_files.length} wiki articles`, 'done');
+            } catch (e) {
+                setStatus(`Error: ${e.message}`, 'error');
+            }
+        }
+
+        async function resetAll() {
+            setStatus('Resetting...', 'loading');
+            try {
+                await fetch(`${API}/api/reset`, { method: 'POST' });
+                setStatus('All cleared', 'done');
+                document.getElementById('content').innerHTML = '<div class="empty-state">Pipelines reset. Click "Initialize Both Pipelines" to start fresh.</div>';
+            } catch (e) {
+                setStatus(`Error: ${e.message}`, 'error');
+            }
+        }
+
+        function selectTest(testId) {
+            activeTest = testId;
+            document.querySelectorAll('.test-nav button').forEach(b => b.classList.remove('active'));
+            document.getElementById(`nav-${testId}`).classList.add('active');
+
+            const tc = TEST_CASES.find(t => t.id === testId);
+
+            if (tc.is_staleness) {
+                renderStalenessTest(tc);
+            } else {
+                renderNormalTest(tc);
+            }
+        }
+
+        function renderNormalTest(tc) {
+            document.getElementById('content').innerHTML = `
+                <div class="question-box">${tc.question}</div>
+                <div class="comparison">
+                    <div class="panel rag">
+                        <div class="panel-header">RAG Pipeline</div>
+                        <div class="panel-body" id="rag-result">
+                            <div class="empty-state"><button class="btn-primary" onclick="runComparison('${tc.id}')">Run Test</button></div>
+                        </div>
+                    </div>
+                    <div class="panel wiki">
+                        <div class="panel-header">LLM Wiki Pipeline</div>
+                        <div class="panel-body" id="wiki-result">
+                            <div class="empty-state"><button class="btn-primary" onclick="runComparison('${tc.id}')">Run Test</button></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="callout">
+                    <h3>Why RAG Fails</h3>
+                    <p>${tc.why_rag_fails}</p>
+                    <h3>Why Wiki Wins</h3>
+                    <p>${tc.why_wiki_wins}</p>
+                </div>
+            `;
+        }
+
+        function renderStalenessTest(tc) {
+            document.getElementById('content').innerHTML = `
+                <div class="question-box">${tc.question}</div>
+                <div class="staleness-toggle">
+                    <button id="btn-phase-a" class="active-a" onclick="runStaleness('A')">Phase A — Original Docs Only</button>
+                    <button id="btn-phase-b" onclick="runStaleness('B')">Phase B — With 2023 Update</button>
+                </div>
+                <div class="comparison">
+                    <div class="panel rag">
+                        <div class="panel-header">RAG Pipeline</div>
+                        <div class="panel-body" id="rag-result">
+                            <div class="empty-state">Select a phase above to run</div>
+                        </div>
+                    </div>
+                    <div class="panel wiki">
+                        <div class="panel-header">LLM Wiki Pipeline</div>
+                        <div class="panel-body" id="wiki-result">
+                            <div class="empty-state">Select a phase above to run</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="callout">
+                    <h3>Why RAG Fails</h3>
+                    <p>${tc.why_rag_fails}</p>
+                    <h3>Why Wiki Wins</h3>
+                    <p>${tc.why_wiki_wins}</p>
+                </div>
+            `;
+        }
+
+        async function runComparison(testId) {
+            const tc = TEST_CASES.find(t => t.id === testId);
+            document.getElementById('rag-result').innerHTML = '<div class="empty-state"><div class="loading-spinner"></div> Querying RAG...</div>';
+            document.getElementById('wiki-result').innerHTML = '<div class="empty-state"><div class="loading-spinner"></div> Querying Wiki...</div>';
+
+            try {
+                const resp = await fetch(`${API}/api/compare`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question: tc.question }),
+                });
+                if (!resp.ok) throw new Error(await resp.text());
+                const data = await resp.json();
+                renderRAGResult(data.rag);
+                renderWikiResult(data.wiki);
+            } catch (e) {
+                document.getElementById('rag-result').innerHTML = `<div class="empty-state" style="color:red">Error: ${e.message}</div>`;
+                document.getElementById('wiki-result').innerHTML = `<div class="empty-state" style="color:red">Error: ${e.message}</div>`;
+            }
+        }
+
+        async function runStaleness(phase) {
+            document.querySelectorAll('.staleness-toggle button').forEach(b => {
+                b.className = '';
+            });
+            document.getElementById(`btn-phase-${phase.toLowerCase()}`).className = phase === 'A' ? 'active-a' : 'active-b';
+
+            const tc = TEST_CASES.find(t => t.id === 'staleness');
+            document.getElementById('rag-result').innerHTML = `<div class="empty-state"><div class="loading-spinner"></div> Running Phase ${phase}...</div>`;
+            document.getElementById('wiki-result').innerHTML = `<div class="empty-state"><div class="loading-spinner"></div> Running Phase ${phase}...</div>`;
+
+            try {
+                const endpoint = phase === 'A' ? '/api/staleness/phase_a' : '/api/staleness/phase_b';
+                const resp = await fetch(`${API}${endpoint}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ question: tc.question }),
+                });
+                if (!resp.ok) throw new Error(await resp.text());
+                const data = await resp.json();
+                renderRAGResult(data.rag);
+                renderWikiResult(data.wiki);
+            } catch (e) {
+                document.getElementById('rag-result').innerHTML = `<div class="empty-state" style="color:red">Error: ${e.message}</div>`;
+                document.getElementById('wiki-result').innerHTML = `<div class="empty-state" style="color:red">Error: ${e.message}</div>`;
+            }
+        }
+
+        function renderRAGResult(rag) {
+            let chunksHtml = '';
+            if (rag.chunks) {
+                chunksHtml = rag.chunks.map((c, i) => `
+                    <div class="chunk">
+                        <div class="chunk-meta">Chunk ${i+1} | ${c.source} | Score: ${(c.score || 0).toFixed(3)}</div>
+                        ${truncate(c.text, 200)}
+                    </div>
+                `).join('');
+            }
+
+            document.getElementById('rag-result').innerHTML = `
+                <div class="section-label">Retrieved Chunks (Top 5)</div>
+                <div class="chunks-list">${chunksHtml}</div>
+                <div class="section-label">Generated Answer</div>
+                <div class="answer">${escapeHtml(rag.answer)}</div>
+            `;
+        }
+
+        function renderWikiResult(wiki) {
+            let articlesHtml = '';
+            if (wiki.articles_loaded) {
+                articlesHtml = wiki.articles_loaded.map(a => `<span class="article-tag">${a}</span>`).join('');
+            }
+
+            let lintHtml = '';
+            if (wiki.lint_issues && wiki.lint_issues.length > 0) {
+                lintHtml = `
+                    <div class="section-label" style="margin-top:0.75rem">Linter Issues Detected & Fixed</div>
+                    <ul style="font-size:0.8rem;color:#975a16;padding-left:1.25rem;margin-bottom:0.75rem">
+                        ${wiki.lint_issues.map(i => `<li>${escapeHtml(i)}</li>`).join('')}
+                    </ul>
+                `;
+            }
+
+            document.getElementById('wiki-result').innerHTML = `
+                <div class="section-label">Wiki Articles Loaded (Full Context)</div>
+                <div class="articles-list">${articlesHtml}</div>
+                ${lintHtml}
+                <div class="section-label">Generated Answer</div>
+                <div class="answer">${escapeHtml(wiki.answer)}</div>
+            `;
+        }
+
+        function truncate(text, maxLen) {
+            if (text.length <= maxLen) return escapeHtml(text);
+            return escapeHtml(text.substring(0, maxLen)) + '...';
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
