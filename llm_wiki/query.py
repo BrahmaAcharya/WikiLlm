@@ -3,13 +3,9 @@
 import os
 from pathlib import Path
 
-import anthropic
-from dotenv import load_dotenv
-
-load_dotenv(Path(__file__).parent.parent / ".env")
+from llm_client import generate
 
 WIKI_DIR = Path(__file__).parent.parent / "wiki"
-MODEL = "claude-sonnet-4-20250514"
 
 WIKI_QUERY_SYSTEM_PROMPT = """You are a knowledge base assistant answering questions from a pre-compiled wiki
 about ISRO space missions.
@@ -60,20 +56,11 @@ def query_wiki(question: str, wiki_dir: Path | None = None) -> dict:
             "wiki_context": "",
         }
 
-    client = anthropic.Anthropic()
-    response = client.messages.create(
-        model=MODEL,
+    answer = generate(
+        system_prompt=WIKI_QUERY_SYSTEM_PROMPT,
+        user_message=f"Wiki knowledge base:\n\n{context}\n\n---\n\nQuestion: {question}",
         max_tokens=2048,
-        system=WIKI_QUERY_SYSTEM_PROMPT,
-        messages=[
-            {
-                "role": "user",
-                "content": f"Wiki knowledge base:\n\n{context}\n\n---\n\nQuestion: {question}",
-            }
-        ],
     )
-
-    answer = response.content[0].text
 
     return {
         "answer": answer,

@@ -57,10 +57,10 @@ uvicorn app:app --reload
 - `documents/` — 6 source documents (raw knowledge)
 - `wiki/` — compiled wiki output (generated at runtime, gitignored)
 - `chroma_db/` — vector store (generated at runtime, gitignored)
-- `.env` — API key (gitignored, you must create this)
+- `.env` — not required (AWS credentials configured via AWS CLI)
 
 ## Tech Stack
-- LLM: Anthropic Claude claude-sonnet-4-20250514
+- LLM: Amazon Nova Lite via AWS Bedrock (amazon.nova-lite-v1:0)
 - Embeddings: sentence-transformers all-MiniLM-L6-v2 (local)
 - Vector store: ChromaDB (persistent, local)
 - Backend: FastAPI

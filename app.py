@@ -169,16 +169,17 @@ async def staleness_phase_a(req: QueryRequest):
                 })
 
             # Generate RAG answer
-            import anthropic
-            from rag.pipeline import RAG_SYSTEM_PROMPT, MODEL
+            from rag.pipeline import RAG_SYSTEM_PROMPT
+            from llm_client import generate
             context_parts = []
             for i, chunk in enumerate(rag_chunks, 1):
                 context_parts.append(f"[Chunk {i} | Source: {chunk['source']} | Similarity: {chunk['score']:.3f}]\n{chunk['text']}")
             context = "\n\n---\n\n".join(context_parts)
-            ac = anthropic.Anthropic()
-            resp = ac.messages.create(model=MODEL, max_tokens=2048, system=RAG_SYSTEM_PROMPT,
-                                      messages=[{"role": "user", "content": f"Retrieved context:\n\n{context}\n\n---\n\nQuestion: {req.question}"}])
-            rag_answer = resp.content[0].text
+            rag_answer = generate(
+                system_prompt=RAG_SYSTEM_PROMPT,
+                user_message=f"Retrieved context:\n\n{context}\n\n---\n\nQuestion: {req.question}",
+                max_tokens=2048,
+            )
 
             # Wiki: compile from limited docs, then query
             wiki_tmp = tmpdir / "wiki_a"

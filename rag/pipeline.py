@@ -3,17 +3,12 @@
 import os
 from pathlib import Path
 
-import anthropic
-from dotenv import load_dotenv
-
 from rag.chunker import chunk_directory
 from rag.embedder import embed_query
 from rag.vector_store import index_chunks, retrieve, clear
-
-load_dotenv(Path(__file__).parent.parent / ".env")
+from llm_client import generate
 
 DOCUMENTS_DIR = Path(__file__).parent.parent / "documents"
-MODEL = "claude-sonnet-4-20250514"
 
 RAG_SYSTEM_PROMPT = """You are a research assistant answering questions about ISRO space missions.
 You must answer ONLY using the retrieved context chunks provided below. Do NOT use any outside knowledge.
@@ -54,20 +49,11 @@ def query_rag(
     context = "\n\n---\n\n".join(context_parts)
 
     # Generate
-    client = anthropic.Anthropic()
-    response = client.messages.create(
-        model=MODEL,
+    answer = generate(
+        system_prompt=RAG_SYSTEM_PROMPT,
+        user_message=f"Retrieved context:\n\n{context}\n\n---\n\nQuestion: {question}",
         max_tokens=2048,
-        system=RAG_SYSTEM_PROMPT,
-        messages=[
-            {
-                "role": "user",
-                "content": f"Retrieved context:\n\n{context}\n\n---\n\nQuestion: {question}",
-            }
-        ],
     )
-
-    answer = response.content[0].text
     sources = list({c["source"] for c in chunks})
 
     return {

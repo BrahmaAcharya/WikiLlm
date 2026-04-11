@@ -3,14 +3,10 @@
 import os
 from pathlib import Path
 
-import anthropic
-from dotenv import load_dotenv
-
-load_dotenv(Path(__file__).parent.parent / ".env")
+from llm_client import generate
 
 DOCUMENTS_DIR = Path(__file__).parent.parent / "documents"
 WIKI_DIR = Path(__file__).parent.parent / "wiki"
-MODEL = "claude-sonnet-4-20250514"
 
 COMPILER_SYSTEM_PROMPT = """You are a wiki compiler for a knowledge base about ISRO space missions.
 You will receive the full text of multiple source documents. Your job is to synthesize them into
@@ -64,7 +60,7 @@ def read_all_documents(doc_dir: Path | None = None) -> str:
     for md_file in sorted(doc_dir.glob("*.md")):
         content = md_file.read_text(encoding="utf-8")
         all_text.append(f"=== SOURCE: {md_file.name} ===\n\n{content}")
-    return "\n\n{'='*80}\n\n".join(all_text)
+    return f"\n\n{'='*80}\n\n".join(all_text)
 
 
 def compile_wiki(doc_dir: Path | None = None, wiki_dir: Path | None = None) -> list[str]:
@@ -80,20 +76,11 @@ def compile_wiki(doc_dir: Path | None = None, wiki_dir: Path | None = None) -> l
 
     source_text = read_all_documents(doc_dir)
 
-    client = anthropic.Anthropic()
-    response = client.messages.create(
-        model=MODEL,
-        max_tokens=8192,
-        system=COMPILER_SYSTEM_PROMPT,
-        messages=[
-            {
-                "role": "user",
-                "content": f"Here are the source documents to compile into a wiki:\n\n{source_text}",
-            }
-        ],
+    raw = generate(
+        system_prompt=COMPILER_SYSTEM_PROMPT,
+        user_message=f"Here are the source documents to compile into a wiki:\n\n{source_text}",
+        max_tokens=10000,
     )
-
-    raw = response.content[0].text
 
     # Extract JSON from response (handle markdown code blocks)
     json_str = raw
