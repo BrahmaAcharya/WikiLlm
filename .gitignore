@@ -1,6 +1,10 @@
 .env
 chroma_db/
 wiki/
+data/*/wiki/
+data/*/doc_hashes.json
+use_cases.json
+logs/
 __pycache__/
 *.pyc
 .venv/

@@ -1,6 +1,8 @@
+anthropic
 boto3>=1.34.0
 chromadb
 fastapi
+python-multipart
 sentence-transformers
 python-dotenv
 uvicorn

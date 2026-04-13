@@ -3,480 +3,555 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RAG vs LLM Wiki — ISRO Missions Demo</title>
+    <title>RAG vs LLM Wiki</title>
     <style>
-        :root {
-            --rag-bg: #fff5f5;
-            --rag-border: #e53e3e;
-            --rag-accent: #c53030;
-            --rag-light: #fed7d7;
-            --wiki-bg: #f0fff4;
-            --wiki-border: #38a169;
-            --wiki-accent: #276749;
-            --wiki-light: #c6f6d5;
-            --bg: #f7fafc;
-            --text: #1a202c;
-            --muted: #718096;
-            --card-bg: #ffffff;
-        }
-
         * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f5; color: #333; display: flex; height: 100vh; overflow: hidden; }
 
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            line-height: 1.6;
-        }
+        /* Sidebar */
+        .sidebar { width: 260px; background: #1a1a2e; color: #eee; display: flex; flex-direction: column; flex-shrink: 0; }
+        .sidebar-header { padding: 20px; background: #16213e; border-bottom: 1px solid #0f3460; }
+        .sidebar-header h2 { font-size: 16px; color: #e94560; margin-bottom: 4px; }
+        .sidebar-header small { color: #888; font-size: 11px; }
+        .sidebar-list { flex: 1; overflow-y: auto; padding: 8px; }
+        .sidebar-item { padding: 10px 12px; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; transition: background 0.2s; }
+        .sidebar-item:hover { background: #16213e; }
+        .sidebar-item.active { background: #0f3460; border-left: 3px solid #e94560; }
+        .sidebar-item .uc-name { font-size: 14px; flex: 1; }
+        .sidebar-item .uc-status { font-size: 10px; padding: 2px 6px; border-radius: 10px; margin: 0 8px; }
+        .uc-status.ready { background: #27ae60; color: white; }
+        .uc-status.empty { background: #666; color: white; }
+        .uc-status.indexing { background: #f39c12; color: white; }
+        .uc-status.error { background: #e74c3c; color: white; }
+        .sidebar-item .delete-btn { background: none; border: none; color: #666; cursor: pointer; font-size: 14px; padding: 2px 6px; border-radius: 4px; }
+        .sidebar-item .delete-btn:hover { color: #e74c3c; background: rgba(231,76,60,0.1); }
+        .add-uc-form { padding: 8px; border-top: 1px solid #0f3460; }
+        .add-uc-form input { width: 100%; padding: 8px; border: 1px solid #0f3460; border-radius: 4px; background: #16213e; color: #eee; font-size: 13px; margin-bottom: 6px; }
+        .add-uc-form input::placeholder { color: #666; }
+        .add-uc-form button { width: 100%; padding: 8px; background: #e94560; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; }
+        .add-uc-form button:hover { background: #c0392b; }
 
-        header {
-            background: linear-gradient(135deg, #1a202c 0%, #2d3748 100%);
-            color: white;
-            padding: 1.5rem 2rem;
-            text-align: center;
-        }
+        /* Main area */
+        .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
 
-        header h1 { font-size: 1.75rem; font-weight: 700; margin-bottom: 0.25rem; }
-        header p { color: #a0aec0; font-size: 0.9rem; }
+        /* Top bar */
+        .top-bar { padding: 12px 20px; background: white; border-bottom: 1px solid #ddd; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .top-bar .uc-title { font-size: 18px; font-weight: 600; margin-right: auto; }
+        .btn { padding: 8px 16px; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; font-weight: 500; transition: all 0.2s; }
+        .btn-primary { background: #3498db; color: white; }
+        .btn-primary:hover { background: #2980b9; }
+        .btn-danger { background: #e74c3c; color: white; }
+        .btn-danger:hover { background: #c0392b; }
+        .btn-secondary { background: #95a5a6; color: white; }
+        .btn-secondary:hover { background: #7f8c8d; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .status-text { font-size: 12px; color: #666; }
 
-        .container { max-width: 1400px; margin: 0 auto; padding: 1.5rem; }
+        /* Content */
+        .content { flex: 1; overflow-y: auto; padding: 20px; }
 
-        .setup-bar {
-            display: flex; gap: 1rem; align-items: center;
-            margin-bottom: 1.5rem; padding: 1rem;
-            background: var(--card-bg); border-radius: 8px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-        }
+        /* Question area */
+        .question-area { margin-bottom: 16px; }
+        .question-input-row { display: flex; gap: 10px; margin-bottom: 10px; }
+        .question-input-row input { flex: 1; padding: 12px; border: 2px solid #ddd; border-radius: 8px; font-size: 15px; }
+        .question-input-row input:focus { border-color: #3498db; outline: none; }
+        .test-buttons { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .test-btn { padding: 6px 14px; border: 1px solid #ddd; border-radius: 20px; background: white; cursor: pointer; font-size: 12px; transition: all 0.2s; }
+        .test-btn:hover { border-color: #3498db; color: #3498db; }
+        .test-btn-regen { padding: 4px 10px; border: none; background: none; color: #3498db; cursor: pointer; font-size: 11px; }
+        .test-btn-regen:hover { text-decoration: underline; }
 
-        .setup-bar button {
-            padding: 0.5rem 1.25rem; border: none; border-radius: 6px;
-            font-weight: 600; cursor: pointer; font-size: 0.85rem;
-            transition: all 0.2s;
-        }
+        /* Comparison panels */
+        .comparison { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+        .panel { border-radius: 8px; overflow: hidden; background: white; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .panel.rag { border-top: 3px solid #e74c3c; }
+        .panel.wiki { border-top: 3px solid #27ae60; }
+        .panel-header { padding: 12px 16px; font-weight: 600; font-size: 14px; border-bottom: 1px solid #eee; }
+        .panel.rag .panel-header { color: #e74c3c; }
+        .panel.wiki .panel-header { color: #27ae60; }
+        .panel-body { padding: 16px; font-size: 13px; line-height: 1.6; min-height: 200px; }
+        .section-label { font-weight: 600; font-size: 12px; color: #666; text-transform: uppercase; letter-spacing: 0.5px; margin: 12px 0 6px 0; }
+        .section-label:first-child { margin-top: 0; }
+        .chunks-list { max-height: 300px; overflow-y: auto; border: 1px solid #eee; border-radius: 4px; padding: 8px; margin-bottom: 12px; }
+        .chunk-meta { font-size: 11px; color: #888; margin-bottom: 2px; }
+        .chunk-text { font-size: 12px; margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid #f0f0f0; }
+        .articles-list { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+        .article-tag { background: #e8f5e9; color: #2e7d32; padding: 3px 10px; border-radius: 12px; font-size: 11px; }
+        .answer { white-space: pre-wrap; line-height: 1.7; }
+        .lint-issues { margin-bottom: 12px; }
+        .lint-issues ul { padding-left: 20px; font-size: 12px; color: #e67e22; }
 
-        .btn-primary { background: #4299e1; color: white; }
-        .btn-primary:hover { background: #3182ce; }
-        .btn-danger { background: #e53e3e; color: white; }
-        .btn-danger:hover { background: #c53030; }
-        .btn-secondary { background: #edf2f7; color: #4a5568; }
-        .btn-secondary:hover { background: #e2e8f0; }
+        /* Upload area */
+        .upload-area { margin-top: 16px; padding: 16px; background: white; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        .upload-area .doc-header { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+        .upload-area .doc-count { font-weight: 600; color: #333; }
+        .upload-area .doc-label { font-size: 12px; color: #666; }
+        .doc-list-table { width: 100%; font-size: 13px; }
+        .doc-list-table td { padding: 4px 8px; border-bottom: 1px solid #f0f0f0; }
+        .doc-list-table td:first-child { color: #334155; }
+        .doc-list-table td:last-child { text-align: right; }
+        .doc-ingest-btn { padding: 2px 10px; border: 1px solid #14b8a6; border-radius: 4px; background: white; color: #14b8a6; cursor: pointer; font-size: 11px; font-weight: 500; transition: all 0.2s; }
+        .doc-ingest-btn:hover { background: #14b8a6; color: white; }
+        .doc-ingest-btn:disabled { border-color: #ccc; color: #ccc; cursor: default; background: #f9f9f9; }
+        .doc-ingest-btn:disabled:hover { background: #f9f9f9; color: #ccc; }
+        .doc-status { font-size: 10px; padding: 1px 8px; border-radius: 10px; font-weight: 500; }
+        .doc-status.current { background: #d1fae5; color: #065f46; }
+        .doc-status.changed { background: #fef3c7; color: #92400e; }
+        .doc-status.new { background: #dbeafe; color: #1e40af; }
 
-        .status { margin-left: auto; font-size: 0.85rem; color: var(--muted); }
-        .status.loading { color: #d69e2e; }
-        .status.done { color: #38a169; }
-        .status.error { color: #e53e3e; }
+        /* Empty state */
+        .empty-state { text-align: center; padding: 60px 20px; color: #999; }
+        .empty-state h3 { margin-bottom: 8px; color: #666; }
 
-        .test-nav {
-            display: flex; gap: 0.5rem; margin-bottom: 1.5rem;
-            flex-wrap: wrap;
-        }
-
-        .test-nav button {
-            padding: 0.6rem 1rem; border: 2px solid #e2e8f0;
-            border-radius: 8px; background: var(--card-bg);
-            cursor: pointer; font-size: 0.8rem; font-weight: 500;
-            transition: all 0.2s;
-        }
-
-        .test-nav button:hover { border-color: #4299e1; }
-        .test-nav button.active {
-            border-color: #4299e1; background: #ebf8ff; color: #2b6cb0;
-        }
-
-        .comparison {
-            display: grid; grid-template-columns: 1fr 1fr;
-            gap: 1.5rem; margin-bottom: 1.5rem;
-        }
-
-        .panel {
-            background: var(--card-bg); border-radius: 10px;
-            border: 2px solid; overflow: hidden;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-        }
-
-        .panel.rag { border-color: var(--rag-border); }
-        .panel.wiki { border-color: var(--wiki-border); }
-
-        .panel-header {
-            padding: 0.75rem 1.25rem; font-weight: 700;
-            font-size: 0.95rem; display: flex; align-items: center; gap: 0.5rem;
-        }
-
-        .panel.rag .panel-header { background: var(--rag-light); color: var(--rag-accent); }
-        .panel.wiki .panel-header { background: var(--wiki-light); color: var(--wiki-accent); }
-
-        .panel-body { padding: 1.25rem; }
-
-        .question-box {
-            background: #edf2f7; border-radius: 8px;
-            padding: 1rem; margin-bottom: 1.5rem;
-            font-style: italic; font-size: 0.95rem;
-        }
-
-        .section-label {
-            font-size: 0.75rem; font-weight: 700;
-            text-transform: uppercase; letter-spacing: 0.05em;
-            margin-bottom: 0.5rem;
-        }
-
-        .panel.rag .section-label { color: var(--rag-accent); }
-        .panel.wiki .section-label { color: var(--wiki-accent); }
-
-        .chunks-list {
-            max-height: 300px; overflow-y: auto;
-            margin-bottom: 1rem; font-size: 0.8rem;
-        }
-
-        .chunk {
-            background: var(--rag-bg); border: 1px solid var(--rag-light);
-            border-radius: 6px; padding: 0.75rem; margin-bottom: 0.5rem;
-        }
-
-        .chunk-meta {
-            font-size: 0.7rem; color: var(--muted);
-            margin-bottom: 0.25rem; font-weight: 600;
-        }
-
-        .articles-list {
-            max-height: 120px; overflow-y: auto;
-            margin-bottom: 1rem; font-size: 0.8rem;
-        }
-
-        .article-tag {
-            display: inline-block; background: var(--wiki-bg);
-            border: 1px solid var(--wiki-light); border-radius: 4px;
-            padding: 0.15rem 0.5rem; margin: 0.15rem;
-            font-size: 0.75rem; color: var(--wiki-accent);
-        }
-
-        .answer {
-            background: #f7fafc; border-radius: 6px;
-            padding: 1rem; font-size: 0.9rem;
-            line-height: 1.7; white-space: pre-wrap;
-        }
-
-        .callout {
-            background: #fffff0; border: 2px solid #ecc94b;
-            border-radius: 10px; padding: 1.25rem; margin-top: 1.5rem;
-        }
-
-        .callout h3 { color: #975a16; font-size: 0.95rem; margin-bottom: 0.5rem; }
-        .callout p { font-size: 0.85rem; color: #744210; margin-bottom: 0.5rem; }
-
-        .staleness-toggle {
-            display: flex; gap: 0.5rem; margin-bottom: 1rem;
-            justify-content: center;
-        }
-
-        .staleness-toggle button {
-            padding: 0.5rem 1.5rem; border: 2px solid #e2e8f0;
-            border-radius: 6px; background: var(--card-bg);
-            cursor: pointer; font-weight: 600; font-size: 0.85rem;
-        }
-
-        .staleness-toggle button.active-a {
-            border-color: #d69e2e; background: #fffff0; color: #975a16;
-        }
-
-        .staleness-toggle button.active-b {
-            border-color: #805ad5; background: #faf5ff; color: #553c9a;
-        }
-
-        .loading-spinner {
-            display: inline-block; width: 16px; height: 16px;
-            border: 2px solid #e2e8f0; border-top: 2px solid #4299e1;
-            border-radius: 50%; animation: spin 0.8s linear infinite;
-        }
-
+        /* Loading */
+        .loading-spinner { display: inline-block; width: 16px; height: 16px; border: 2px solid #ddd; border-top-color: #3498db; border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: middle; margin-right: 6px; }
         @keyframes spin { to { transform: rotate(360deg); } }
-
-        .empty-state {
-            text-align: center; color: var(--muted);
-            padding: 3rem; font-size: 0.9rem;
-        }
-
-        @media (max-width: 900px) {
-            .comparison { grid-template-columns: 1fr; }
-        }
     </style>
 </head>
 <body>
-    <header>
-        <h1>RAG vs LLM Wiki — Comparison Demo</h1>
-        <p>Demonstrating 5 failure modes of conventional RAG vs Karpathy's LLM Wiki approach — ISRO Space Missions</p>
-    </header>
 
-    <div class="container">
-        <div class="setup-bar">
-            <button class="btn-primary" onclick="setup()">Initialize Both Pipelines</button>
-            <button class="btn-danger" onclick="resetAll()">Reset All</button>
-            <span id="status" class="status"></span>
-        </div>
+<!-- Sidebar -->
+<div class="sidebar">
+    <div class="sidebar-header">
+        <h2>RAG vs LLM Wiki</h2>
+        <small>Knowledge Base Comparison</small>
+    </div>
+    <div class="sidebar-list" id="sidebar-list"></div>
+    <div class="add-uc-form">
+        <input type="text" id="new-uc-name" placeholder="New use case name..." onkeydown="if(event.key==='Enter')addUseCase()">
+        <button onclick="addUseCase()">+ Add Use Case</button>
+    </div>
+</div>
 
-        <div class="test-nav" id="testNav"></div>
-
-        <div id="content">
-            <div class="empty-state">
-                Click "Initialize Both Pipelines" first, then select a test case above.
-            </div>
+<!-- Main -->
+<div class="main">
+    <div class="top-bar" id="top-bar">
+        <span class="uc-title" id="uc-title">Select a use case</span>
+    </div>
+    <div class="content" id="content">
+        <div class="empty-state">
+            <h3>Welcome</h3>
+            <p>Select a use case from the sidebar or create a new one to get started.</p>
         </div>
     </div>
+</div>
 
-    <script>
-        const API = '';
+<script>
+const API = '';
+let state = {
+    useCases: [],
+    activeUseCaseId: null,
+    testQuestions: {},
+    lastUploadedFile: null,
+};
 
-        const TEST_CASES = [
-            {
-                id: 'cross_document',
-                name: 'Test 1: Cross-Document Synthesis',
-                question: "Trace India's complete scientific journey to confirm water on the Moon. What did each mission contribute, how did each build on the previous, and what is the current scientific picture?",
-                why_rag_fails: "RAG retrieves water-related chunks from each document in isolation. It surfaces individual facts (M3 detected hydroxyl, DFSAR mapped cold traps, Pragyan found sulfur) but cannot reconstruct the coherent detection → mapping → confirmation narrative chain because the chunks lack cross-references.",
-                why_wiki_wins: "The wiki compiler created a unified 'Lunar Water Discovery' article that explicitly traces the three-mission progression: Ch1's 2.8-3.0μm spectroscopic detection → Ch2's DFSAR polar cold trap mapping → Ch3's in-situ surface chemistry confirmation. The causal chain is a first-class fact in the wiki.",
-            },
-            {
-                id: 'causal_chain',
-                name: 'Test 2: Causal Chain',
-                question: "Why did ISRO specifically choose the lunar south pole for Chandrayaan-3? What was the complete chain of scientific evidence driving that decision?",
-                why_rag_fails: "RAG retrieves 'south pole' chunks from all three Chandrayaan docs but treats them as independent facts. It misses the causal mechanism: Ch1 hydroxyl hint → Ch2 cold trap mapping → Ch3 targeted landing. The chunks don't encode causality.",
-                why_wiki_wins: "The wiki compiler created a 'South Pole Landing Decision' article making the three-step causal chain an explicit first-class fact: hydroxyl detection motivated cold trap mapping, which identified viable landing sites, which determined Ch3's coordinates.",
-            },
-            {
-                id: 'synonym',
-                name: 'Test 3: Synonym Collapse',
-                question: "What cost innovations has ISRO demonstrated across its planetary exploration program?",
-                why_rag_fails: "The query says 'cost innovations' but documents use different terms: 'frugal engineering' (Ch3), 'frugal space science' / 'cost-effective interplanetary' (Mangalyaan), 'low-budget high-science-return' (Aditya-L1). Semantic embeddings partially match but miss the full picture because vocabulary varies.",
-                why_wiki_wins: "The wiki compiler normalized all variants under a canonical 'ISRO Frugal Engineering Philosophy' article with a full alias list. One query hits everything because synonyms were resolved at compile time.",
-            },
-            {
-                id: 'inference',
-                name: 'Test 4: Implicit Inference',
-                question: "Based on ISRO's demonstrated mission capabilities, is India technically ready to attempt a crewed lunar mission? What capabilities exist and what gaps remain?",
-                why_rag_fails: "No document mentions crewed missions. RAG either returns empty results, retrieves tangentially related chunks, or the LLM hallucinates an answer from outside knowledge — violating the 'only use retrieved context' constraint.",
-                why_wiki_wins: "The wiki compiler created an 'ISRO Capability Assessment' article that explicitly infers from combined evidence: soft landing ✓ (Ch3), deep-space navigation ✓ (Mangalyaan), precision orbital positioning ✓ (Aditya-L1), life support systems: NOT evidenced — gap identified.",
-            },
-            {
-                id: 'staleness',
-                name: 'Test 5: Staleness / Lucas Critique',
-                question: "What is the current status of Chandrayaan-2? Was any data recovered from Vikram?",
-                why_rag_fails: "Phase A: RAG gives a clean answer from the original doc (partially successful, no data recovered). Phase B: After adding the updated doc, RAG has BOTH documents in the vector store. It retrieves contradictory chunks — one saying 'no data recovered' and another saying '17 seconds of telemetry recovered'. The LLM hedges or serves stale data.",
-                why_wiki_wins: "Phase A: Wiki gives the same clean old answer. Phase B: The wiki linter detects the conflict between old and new status, resolves it by preferring the 2023 update, rewrites the Ch2 article with 'SUBSTANTIALLY SUCCESSFUL' status, and removes the old 'PARTIALLY SUCCESSFUL' claim entirely.",
-                is_staleness: true,
-            },
-        ];
+// --- API Helpers ---
 
-        // Render test navigation
-        const nav = document.getElementById('testNav');
-        TEST_CASES.forEach(tc => {
-            const btn = document.createElement('button');
-            btn.textContent = tc.name;
-            btn.onclick = () => selectTest(tc.id);
-            btn.id = `nav-${tc.id}`;
-            nav.appendChild(btn);
-        });
+async function api(method, path, body) {
+    const opts = { method, headers: { 'Content-Type': 'application/json' } };
+    if (body) opts.body = JSON.stringify(body);
+    const res = await fetch(API + path, opts);
+    if (!res.ok) {
+        const err = await res.json().catch(() => ({ detail: res.statusText }));
+        throw new Error(err.detail || 'Request failed');
+    }
+    return res.json();
+}
 
-        let activeTest = null;
+// --- Use Case CRUD ---
 
-        function setStatus(msg, cls = '') {
-            const el = document.getElementById('status');
-            el.textContent = msg;
-            el.className = `status ${cls}`;
+async function loadUseCases() {
+    const data = await api('GET', '/api/use-cases');
+    state.useCases = data.use_cases;
+    renderSidebar();
+    if (state.activeUseCaseId) {
+        const still = state.useCases.find(u => u.id === state.activeUseCaseId);
+        if (still) renderMain(still);
+    }
+}
+
+async function addUseCase() {
+    const input = document.getElementById('new-uc-name');
+    const name = input.value.trim();
+    if (!name) return;
+    input.value = '';
+    try {
+        const uc = await api('POST', '/api/use-cases', { name });
+        await loadUseCases();
+        selectUseCase(uc.id);
+    } catch (e) { alert('Error: ' + e.message); }
+}
+
+async function deleteUseCase(id, evt) {
+    evt.stopPropagation();
+    if (!confirm('Delete this use case and all its data?')) return;
+    try {
+        await api('DELETE', '/api/use-cases/' + id);
+        if (state.activeUseCaseId === id) {
+            state.activeUseCaseId = null;
+            document.getElementById('content').innerHTML = '<div class="empty-state"><h3>Welcome</h3><p>Select a use case from the sidebar or create a new one.</p></div>';
+            document.getElementById('top-bar').innerHTML = '<span class="uc-title" id="uc-title">Select a use case</span>';
         }
+        await loadUseCases();
+    } catch (e) { alert('Error: ' + e.message); }
+}
 
-        async function setup() {
-            setStatus('Initializing pipelines...', 'loading');
-            try {
-                const resp = await fetch(`${API}/api/setup`, { method: 'POST' });
-                if (!resp.ok) throw new Error(await resp.text());
-                const data = await resp.json();
-                setStatus(`Ready — ${data.rag_chunks} RAG chunks, ${data.wiki_files.length} wiki articles`, 'done');
-            } catch (e) {
-                setStatus(`Error: ${e.message}`, 'error');
+function selectUseCase(id) {
+    state.activeUseCaseId = id;
+    const uc = state.useCases.find(u => u.id === id);
+    if (uc) renderMain(uc);
+    renderSidebar();
+}
+
+// --- Render Sidebar ---
+
+function renderSidebar() {
+    const list = document.getElementById('sidebar-list');
+    list.innerHTML = state.useCases.map(uc => {
+        const active = uc.id === state.activeUseCaseId ? 'active' : '';
+        return '<div class="sidebar-item ' + active + '" onclick="selectUseCase(\'' + uc.id + '\')">'
+            + '<span class="uc-name">' + escapeHtml(uc.name) + '</span>'
+            + '<span class="uc-status ' + uc.status + '">' + uc.status + '</span>'
+            + '<button class="delete-btn" onclick="deleteUseCase(\'' + uc.id + '\', event)" title="Delete">&#x1f5d1;</button>'
+            + '</div>';
+    }).join('');
+}
+
+// --- Render Main Area ---
+
+function renderMain(uc) {
+    // Top bar
+    document.getElementById('top-bar').innerHTML =
+        '<span class="uc-title" id="uc-title">' + escapeHtml(uc.name) + '</span>'
+        + '<button class="btn btn-primary" onclick="setupUseCase()" id="btn-setup">Initialize Pipelines</button>'
+        + '<button class="btn btn-danger" onclick="resetUseCase()" id="btn-reset">Reset</button>'
+        + '<label class="btn btn-secondary" id="btn-upload">Upload Document'
+        + '<input type="file" accept=".md,.txt" style="display:none" onchange="uploadDocument(this)">'
+        + '</label>'
+        + '<button class="btn btn-primary" onclick="ingestLastUpload()" id="btn-ingest" style="background:#14b8a6;display:none;">Ingest</button>'
+        + '<span class="status-text" id="status-text"></span>';
+
+    // Content
+    document.getElementById('content').innerHTML =
+        '<div class="question-area">'
+        + '<div class="question-input-row">'
+        + '<input type="text" id="question-input" placeholder="Type your question here..." onkeydown="if(event.key===\'Enter\')askQuestion()">'
+        + '<button class="btn btn-primary" onclick="askQuestion()">Ask</button>'
+        + '</div>'
+        + '<div class="test-buttons" id="test-buttons">'
+        + '<span style="color:#999;font-size:12px;">Test patterns will appear after generating...</span>'
+        + '</div>'
+        + '</div>'
+        + '<div id="results"></div>'
+        + '<div class="upload-area" id="upload-info">'
+        + '<div class="doc-header">'
+        + '<span class="doc-count" id="doc-count">-</span>'
+        + '<span class="doc-label" id="doc-label">documents</span>'
+        + '<span style="margin-left:auto" id="config-status"></span>'
+        + '</div>'
+        + '<div id="doc-list-container"></div>'
+        + '</div>';
+
+    loadDocuments();
+    loadTestQuestions();
+}
+
+// --- Pipeline Operations ---
+
+async function setupUseCase() {
+    const id = state.activeUseCaseId;
+    if (!id) return;
+    setStatus('Initializing pipelines...', true);
+    disableButtons(true);
+    try {
+        const result = await api('POST', '/api/use-cases/' + id + '/setup');
+        var statusMsg = 'Ready - ' + result.rag_chunks + ' RAG chunks, ' + result.wiki_files.length + ' wiki articles';
+        if (result.token_stats) {
+            statusMsg += ' | ' + result.token_stats.total_tokens + ' tokens (' + result.token_stats.total_calls + ' calls)';
+        }
+        setStatus(statusMsg);
+        await loadUseCases();
+    } catch (e) {
+        setStatus('Error: ' + e.message);
+    }
+    disableButtons(false);
+}
+
+async function resetUseCase() {
+    const id = state.activeUseCaseId;
+    if (!id) return;
+    if (!confirm('Clear all indexed data for this use case?')) return;
+    try {
+        await api('POST', '/api/use-cases/' + id + '/reset');
+        setStatus('Cleared');
+        document.getElementById('results').innerHTML = '';
+        await loadUseCases();
+    } catch (e) { setStatus('Error: ' + e.message); }
+}
+
+async function ingestLastUpload() {
+    if (!state.lastUploadedFile) return;
+    await ingestDocument(state.lastUploadedFile);
+    state.lastUploadedFile = null;
+    var ingestBtn = document.getElementById('btn-ingest');
+    if (ingestBtn) ingestBtn.style.display = 'none';
+}
+
+async function ingestDocument(docName) {
+    var id = state.activeUseCaseId;
+    if (!id) return;
+    setStatus('Ingesting ' + docName + ' (routed)...', true);
+    disableButtons(true);
+    try {
+        var result = await api('POST', '/api/use-cases/' + id + '/ingest', { document: docName });
+        var msg = 'Ingested ' + docName;
+        if (result.mode === 'routed' && result.router) {
+            msg += ' | Router: ' + result.router.selected.length + ' articles';
+        }
+        if (result.mode === 'full') {
+            msg += ' (full compilation — no index existed)';
+        }
+        if (result.token_stats) {
+            msg += ' | ' + result.token_stats.total_tokens + ' tokens';
+        }
+        setStatus(msg);
+        loadDocuments();
+        await loadUseCases();
+    } catch (e) {
+        setStatus('Ingest error: ' + e.message);
+    }
+    disableButtons(false);
+}
+
+// --- Question & Query ---
+
+async function askQuestion() {
+    const input = document.getElementById('question-input');
+    const question = input.value.trim();
+    if (!question || !state.activeUseCaseId) return;
+
+    const results = document.getElementById('results');
+    results.innerHTML =
+        '<div class="comparison">'
+        + '<div class="panel rag"><div class="panel-header">RAG Pipeline</div>'
+        + '<div class="panel-body"><span class="loading-spinner"></span> Querying...</div></div>'
+        + '<div class="panel wiki"><div class="panel-header">LLM Wiki Pipeline</div>'
+        + '<div class="panel-body"><span class="loading-spinner"></span> Querying...</div></div>'
+        + '</div>';
+
+    try {
+        const data = await api('POST', '/api/use-cases/' + state.activeUseCaseId + '/query', { question: question });
+        results.innerHTML = '<div class="comparison">' + renderRAGPanel(data.rag) + renderWikiPanel(data.wiki) + '</div>';
+    } catch (e) {
+        results.innerHTML = '<div style="color:#e74c3c;padding:20px;">Error: ' + escapeHtml(e.message) + '</div>';
+    }
+}
+
+function renderRAGPanel(rag) {
+    var chunks = '';
+    if (rag.chunks && rag.chunks.length) {
+        for (var i = 0; i < rag.chunks.length; i++) {
+            var c = rag.chunks[i];
+            chunks += '<div class="chunk-meta">Chunk ' + (i+1) + ' | ' + escapeHtml(c.source) + ' | Score: ' + c.score.toFixed(3) + '</div>'
+                    + '<div class="chunk-text">' + escapeHtml(truncate(c.text, 200)) + '</div>';
+        }
+    }
+    return '<div class="panel rag"><div class="panel-header">RAG Pipeline</div><div class="panel-body">'
+        + '<div class="section-label">Retrieved Chunks (Top 5)</div>'
+        + '<div class="chunks-list">' + (chunks || 'No chunks retrieved') + '</div>'
+        + '<div class="section-label">Generated Answer</div>'
+        + '<div class="answer">' + escapeHtml(rag.answer) + '</div>'
+        + '</div></div>';
+}
+
+function renderWikiPanel(wiki) {
+    var articles = '';
+    if (wiki.articles_loaded && wiki.articles_loaded.length) {
+        for (var i = 0; i < wiki.articles_loaded.length; i++) {
+            articles += '<span class="article-tag">' + escapeHtml(wiki.articles_loaded[i]) + '</span>';
+        }
+    }
+    var lintHtml = '';
+    if (wiki.lint_issues && wiki.lint_issues.length) {
+        lintHtml = '<div class="section-label">Linter Issues Detected & Fixed</div><div class="lint-issues"><ul>';
+        for (var i = 0; i < wiki.lint_issues.length; i++) {
+            lintHtml += '<li>' + escapeHtml(wiki.lint_issues[i]) + '</li>';
+        }
+        lintHtml += '</ul></div>';
+    }
+    return '<div class="panel wiki"><div class="panel-header">LLM Wiki Pipeline</div><div class="panel-body">'
+        + '<div class="section-label">Wiki Articles Loaded</div>'
+        + '<div class="articles-list">' + (articles || 'No articles') + '</div>'
+        + lintHtml
+        + '<div class="section-label">Generated Answer</div>'
+        + '<div class="answer">' + escapeHtml(wiki.answer) + '</div>'
+        + '</div></div>';
+}
+
+// --- Test Questions ---
+
+async function loadTestQuestions() {
+    var id = state.activeUseCaseId;
+    if (!id) return;
+
+    if (state.testQuestions[id]) {
+        renderTestButtons(state.testQuestions[id]);
+        return;
+    }
+
+    var container = document.getElementById('test-buttons');
+    container.innerHTML = '<span style="color:#999;font-size:12px;">Click "Generate Tests" to create test questions</span>'
+        + ' <button class="test-btn" onclick="regenerateTests()">Generate Tests</button>';
+}
+
+async function regenerateTests() {
+    var id = state.activeUseCaseId;
+    if (!id) return;
+    var container = document.getElementById('test-buttons');
+    container.innerHTML = '<span class="loading-spinner"></span><span style="color:#999;font-size:12px;">Generating test questions...</span>';
+    try {
+        var data = await api('POST', '/api/use-cases/' + id + '/generate-tests');
+        state.testQuestions[id] = data.test_questions;
+        renderTestButtons(data.test_questions);
+    } catch (e) {
+        container.innerHTML = '<span style="color:#e74c3c;font-size:12px;">Error generating tests: ' + escapeHtml(e.message) + '</span>'
+            + ' <button class="test-btn" onclick="regenerateTests()">Retry</button>';
+    }
+}
+
+function renderTestButtons(questions) {
+    var container = document.getElementById('test-buttons');
+    var html = '';
+    for (var i = 0; i < questions.length; i++) {
+        var q = questions[i];
+        html += '<button class="test-btn" onclick="prefillQuestion(this)" data-question="' + escapeAttr(q.question) + '" title="' + escapeAttr(q.question) + '">' + escapeHtml(q.label) + '</button>';
+    }
+    html += '<button class="test-btn-regen" onclick="regenerateTests()">Regenerate</button>';
+    container.innerHTML = html;
+}
+
+function prefillQuestion(btn) {
+    document.getElementById('question-input').value = btn.getAttribute('data-question');
+}
+
+// --- Documents ---
+
+async function loadDocuments() {
+    var id = state.activeUseCaseId;
+    if (!id) return;
+    try {
+        var data = await api('GET', '/api/use-cases/' + id + '/documents');
+        var count = data.documents.length;
+        document.getElementById('doc-count').textContent = count;
+        document.getElementById('doc-label').textContent = count === 1 ? 'document' : 'documents';
+
+        // Render document list with status-aware Ingest buttons
+        var listEl = document.getElementById('doc-list-container');
+        if (listEl && data.documents.length) {
+            var rows = '';
+            for (var i = 0; i < data.documents.length; i++) {
+                var doc = data.documents[i];
+                var sizeKb = (doc.size / 1024).toFixed(1);
+                var needsIngest = doc.status === 'new' || doc.status === 'changed';
+                var statusLabel = doc.status === 'current' ? 'current'
+                    : doc.status === 'changed' ? 'changed since last ingest'
+                    : 'new — not yet ingested';
+                var btnDisabled = needsIngest ? '' : ' disabled';
+                var btnText = needsIngest ? 'Ingest' : 'Current';
+
+                rows += '<tr>'
+                    + '<td>' + escapeHtml(doc.name) + '</td>'
+                    + '<td style="color:#999;font-size:11px;">' + sizeKb + ' KB</td>'
+                    + '<td><span class="doc-status ' + doc.status + '">' + statusLabel + '</span></td>'
+                    + '<td><button class="doc-ingest-btn" onclick="ingestDocument(\'' + escapeAttr(doc.name) + '\')"' + btnDisabled + '>' + btnText + '</button></td>'
+                    + '</tr>';
             }
+            listEl.innerHTML = '<table class="doc-list-table"><tbody>' + rows + '</tbody></table>';
         }
 
-        async function resetAll() {
-            setStatus('Resetting...', 'loading');
-            try {
-                await fetch(`${API}/api/reset`, { method: 'POST' });
-                setStatus('All cleared', 'done');
-                document.getElementById('content').innerHTML = '<div class="empty-state">Pipelines reset. Click "Initialize Both Pipelines" to start fresh.</div>';
-            } catch (e) {
-                setStatus(`Error: ${e.message}`, 'error');
+        // Show config file status
+        var cfgEl = document.getElementById('config-status');
+        if (cfgEl && data.config_files) {
+            var cfgNames = {
+                'compilation_rules.md': 'Compilation',
+                'verification_rules.md': 'Verification'
+            };
+            var tags = '';
+            for (var cfgFile in cfgNames) {
+                var present = data.config_files[cfgFile];
+                var color = present ? '#27ae60' : '#ccc';
+                var textColor = present ? 'white' : '#999';
+                tags += '<span style="font-size:10px;padding:2px 8px;border-radius:10px;background:'
+                    + color + ';color:' + textColor + ';margin-left:4px;">'
+                    + cfgNames[cfgFile] + '</span>';
             }
+            cfgEl.innerHTML = '<span style="font-size:11px;color:#888;">Config: </span>' + tags;
         }
+    } catch (e) {
+        document.getElementById('doc-count').textContent = '?';
+    }
+}
 
-        function selectTest(testId) {
-            activeTest = testId;
-            document.querySelectorAll('.test-nav button').forEach(b => b.classList.remove('active'));
-            document.getElementById(`nav-${testId}`).classList.add('active');
+async function uploadDocument(input) {
+    if (!input.files.length || !state.activeUseCaseId) return;
+    var file = input.files[0];
+    var form = new FormData();
+    form.append('file', file);
 
-            const tc = TEST_CASES.find(t => t.id === testId);
-
-            if (tc.is_staleness) {
-                renderStalenessTest(tc);
-            } else {
-                renderNormalTest(tc);
-            }
+    setStatus('Uploading ' + file.name + '...', true);
+    try {
+        var res = await fetch('/api/use-cases/' + state.activeUseCaseId + '/upload', { method: 'POST', body: form });
+        if (!res.ok) {
+            var err = await res.json().catch(function() { return { detail: 'Upload failed' }; });
+            throw new Error(err.detail || 'Upload failed');
         }
-
-        function renderNormalTest(tc) {
-            document.getElementById('content').innerHTML = `
-                <div class="question-box">${tc.question}</div>
-                <div class="comparison">
-                    <div class="panel rag">
-                        <div class="panel-header">RAG Pipeline</div>
-                        <div class="panel-body" id="rag-result">
-                            <div class="empty-state"><button class="btn-primary" onclick="runComparison('${tc.id}')">Run Test</button></div>
-                        </div>
-                    </div>
-                    <div class="panel wiki">
-                        <div class="panel-header">LLM Wiki Pipeline</div>
-                        <div class="panel-body" id="wiki-result">
-                            <div class="empty-state"><button class="btn-primary" onclick="runComparison('${tc.id}')">Run Test</button></div>
-                        </div>
-                    </div>
-                </div>
-                <div class="callout">
-                    <h3>Why RAG Fails</h3>
-                    <p>${tc.why_rag_fails}</p>
-                    <h3>Why Wiki Wins</h3>
-                    <p>${tc.why_wiki_wins}</p>
-                </div>
-            `;
+        state.lastUploadedFile = file.name;
+        var ingestBtn = document.getElementById('btn-ingest');
+        if (ingestBtn) {
+            ingestBtn.style.display = 'inline-block';
+            ingestBtn.textContent = 'Ingest ' + file.name;
         }
+        setStatus('Uploaded ' + file.name + '. Click Ingest to add it to the wiki (routed), or Initialize for full rebuild.');
+        loadDocuments();
+    } catch (e) {
+        setStatus('Upload error: ' + e.message);
+    }
+    input.value = '';
+}
 
-        function renderStalenessTest(tc) {
-            document.getElementById('content').innerHTML = `
-                <div class="question-box">${tc.question}</div>
-                <div class="staleness-toggle">
-                    <button id="btn-phase-a" class="active-a" onclick="runStaleness('A')">Phase A — Original Docs Only</button>
-                    <button id="btn-phase-b" onclick="runStaleness('B')">Phase B — With 2023 Update</button>
-                </div>
-                <div class="comparison">
-                    <div class="panel rag">
-                        <div class="panel-header">RAG Pipeline</div>
-                        <div class="panel-body" id="rag-result">
-                            <div class="empty-state">Select a phase above to run</div>
-                        </div>
-                    </div>
-                    <div class="panel wiki">
-                        <div class="panel-header">LLM Wiki Pipeline</div>
-                        <div class="panel-body" id="wiki-result">
-                            <div class="empty-state">Select a phase above to run</div>
-                        </div>
-                    </div>
-                </div>
-                <div class="callout">
-                    <h3>Why RAG Fails</h3>
-                    <p>${tc.why_rag_fails}</p>
-                    <h3>Why Wiki Wins</h3>
-                    <p>${tc.why_wiki_wins}</p>
-                </div>
-            `;
-        }
+// --- Helpers ---
 
-        async function runComparison(testId) {
-            const tc = TEST_CASES.find(t => t.id === testId);
-            document.getElementById('rag-result').innerHTML = '<div class="empty-state"><div class="loading-spinner"></div> Querying RAG...</div>';
-            document.getElementById('wiki-result').innerHTML = '<div class="empty-state"><div class="loading-spinner"></div> Querying Wiki...</div>';
+function setStatus(msg, loading) {
+    var el = document.getElementById('status-text');
+    if (el) el.innerHTML = (loading ? '<span class="loading-spinner"></span>' : '') + escapeHtml(msg);
+}
 
-            try {
-                const resp = await fetch(`${API}/api/compare`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ question: tc.question }),
-                });
-                if (!resp.ok) throw new Error(await resp.text());
-                const data = await resp.json();
-                renderRAGResult(data.rag);
-                renderWikiResult(data.wiki);
-            } catch (e) {
-                document.getElementById('rag-result').innerHTML = `<div class="empty-state" style="color:red">Error: ${e.message}</div>`;
-                document.getElementById('wiki-result').innerHTML = `<div class="empty-state" style="color:red">Error: ${e.message}</div>`;
-            }
-        }
+function disableButtons(disabled) {
+    var ids = ['btn-setup', 'btn-reset', 'btn-upload', 'btn-ingest'];
+    for (var i = 0; i < ids.length; i++) {
+        var el = document.getElementById(ids[i]);
+        if (el) el.disabled = disabled;
+    }
+}
 
-        async function runStaleness(phase) {
-            document.querySelectorAll('.staleness-toggle button').forEach(b => {
-                b.className = '';
-            });
-            document.getElementById(`btn-phase-${phase.toLowerCase()}`).className = phase === 'A' ? 'active-a' : 'active-b';
+function truncate(text, maxLen) {
+    return text.length > maxLen ? text.substring(0, maxLen) + '...' : text;
+}
 
-            const tc = TEST_CASES.find(t => t.id === 'staleness');
-            document.getElementById('rag-result').innerHTML = `<div class="empty-state"><div class="loading-spinner"></div> Running Phase ${phase}...</div>`;
-            document.getElementById('wiki-result').innerHTML = `<div class="empty-state"><div class="loading-spinner"></div> Running Phase ${phase}...</div>`;
+function escapeHtml(text) {
+    if (!text) return '';
+    var div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
 
-            try {
-                const endpoint = phase === 'A' ? '/api/staleness/phase_a' : '/api/staleness/phase_b';
-                const resp = await fetch(`${API}${endpoint}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ question: tc.question }),
-                });
-                if (!resp.ok) throw new Error(await resp.text());
-                const data = await resp.json();
-                renderRAGResult(data.rag);
-                renderWikiResult(data.wiki);
-            } catch (e) {
-                document.getElementById('rag-result').innerHTML = `<div class="empty-state" style="color:red">Error: ${e.message}</div>`;
-                document.getElementById('wiki-result').innerHTML = `<div class="empty-state" style="color:red">Error: ${e.message}</div>`;
-            }
-        }
+function escapeAttr(text) {
+    if (!text) return '';
+    return text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
 
-        function renderRAGResult(rag) {
-            let chunksHtml = '';
-            if (rag.chunks) {
-                chunksHtml = rag.chunks.map((c, i) => `
-                    <div class="chunk">
-                        <div class="chunk-meta">Chunk ${i+1} | ${c.source} | Score: ${(c.score || 0).toFixed(3)}</div>
-                        ${truncate(c.text, 200)}
-                    </div>
-                `).join('');
-            }
-
-            document.getElementById('rag-result').innerHTML = `
-                <div class="section-label">Retrieved Chunks (Top 5)</div>
-                <div class="chunks-list">${chunksHtml}</div>
-                <div class="section-label">Generated Answer</div>
-                <div class="answer">${escapeHtml(rag.answer)}</div>
-            `;
-        }
-
-        function renderWikiResult(wiki) {
-            let articlesHtml = '';
-            if (wiki.articles_loaded) {
-                articlesHtml = wiki.articles_loaded.map(a => `<span class="article-tag">${a}</span>`).join('');
-            }
-
-            let lintHtml = '';
-            if (wiki.lint_issues && wiki.lint_issues.length > 0) {
-                lintHtml = `
-                    <div class="section-label" style="margin-top:0.75rem">Linter Issues Detected & Fixed</div>
-                    <ul style="font-size:0.8rem;color:#975a16;padding-left:1.25rem;margin-bottom:0.75rem">
-                        ${wiki.lint_issues.map(i => `<li>${escapeHtml(i)}</li>`).join('')}
-                    </ul>
-                `;
-            }
-
-            document.getElementById('wiki-result').innerHTML = `
-                <div class="section-label">Wiki Articles Loaded (Full Context)</div>
-                <div class="articles-list">${articlesHtml}</div>
-                ${lintHtml}
-                <div class="section-label">Generated Answer</div>
-                <div class="answer">${escapeHtml(wiki.answer)}</div>
-            `;
-        }
-
-        function truncate(text, maxLen) {
-            if (text.length <= maxLen) return escapeHtml(text);
-            return escapeHtml(text.substring(0, maxLen)) + '...';
-        }
-
-        function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
-        }
-    </script>
+// --- Init ---
+loadUseCases();
+</script>
 </body>
 </html>

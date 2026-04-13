@@ -14,17 +14,24 @@ def get_client() -> chromadb.ClientAPI:
     return chromadb.PersistentClient(path=str(CHROMA_DIR))
 
 
-def get_collection(client: chromadb.ClientAPI | None = None) -> chromadb.Collection:
-    """Get or create the document collection."""
+def get_collection(
+    client: chromadb.ClientAPI | None = None,
+    collection_name: str = COLLECTION_NAME,
+) -> chromadb.Collection:
+    """Get or create a document collection."""
     if client is None:
         client = get_client()
     return client.get_or_create_collection(
-        name=COLLECTION_NAME,
+        name=collection_name,
         metadata={"hnsw:space": "cosine"},
     )
 
 
-def index_chunks(chunks: list[dict], reset: bool = False) -> int:
+def index_chunks(
+    chunks: list[dict],
+    reset: bool = False,
+    collection_name: str = COLLECTION_NAME,
+) -> int:
     """Index chunks into ChromaDB. Returns number of chunks indexed.
 
     Each chunk dict must have 'text' and 'source' keys.
@@ -34,11 +41,11 @@ def index_chunks(chunks: list[dict], reset: bool = False) -> int:
 
     if reset:
         try:
-            client.delete_collection(COLLECTION_NAME)
+            client.delete_collection(collection_name)
         except Exception:
             pass
 
-    collection = get_collection(client)
+    collection = get_collection(client, collection_name)
 
     if collection.count() > 0 and not reset:
         return collection.count()
@@ -62,12 +69,16 @@ def index_chunks(chunks: list[dict], reset: bool = False) -> int:
     return len(chunks)
 
 
-def retrieve(query_embedding: list[float], top_k: int = 5) -> list[dict]:
+def retrieve(
+    query_embedding: list[float],
+    top_k: int = 5,
+    collection_name: str = COLLECTION_NAME,
+) -> list[dict]:
     """Retrieve top_k most similar chunks for a query embedding.
 
     Returns list of dicts with 'text', 'source', and 'score' keys.
     """
-    collection = get_collection()
+    collection = get_collection(collection_name=collection_name)
     results = collection.query(
         query_embeddings=[query_embedding],
         n_results=top_k,
@@ -84,10 +95,10 @@ def retrieve(query_embedding: list[float], top_k: int = 5) -> list[dict]:
     return retrieved
 
 
-def clear():
+def clear(collection_name: str = COLLECTION_NAME):
     """Delete the collection entirely."""
     client = get_client()
     try:
-        client.delete_collection(COLLECTION_NAME)
+        client.delete_collection(collection_name)
     except Exception:
         pass

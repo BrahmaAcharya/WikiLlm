@@ -3,15 +3,14 @@
 import os
 from pathlib import Path
 
-from llm_client import generate
+from llm_client import generate, CLAUDE
 
 WIKI_DIR = Path(__file__).parent.parent / "wiki"
 
-WIKI_QUERY_SYSTEM_PROMPT = """You are a knowledge base assistant answering questions from a pre-compiled wiki
-about ISRO space missions.
+WIKI_QUERY_SYSTEM_PROMPT = """You are a knowledge base assistant answering questions from a pre-compiled wiki.
 
 This wiki has been pre-synthesized by an LLM compiler that:
-- Traced causal chains across multiple missions explicitly
+- Traced causal chains across multiple topics explicitly
 - Normalized synonyms under canonical terms with alias lists
 - Made logical inferences explicit with supporting reasoning
 - Resolved any conflicts between sources using the most recent data
@@ -60,6 +59,9 @@ def query_wiki(question: str, wiki_dir: Path | None = None) -> dict:
         system_prompt=WIKI_QUERY_SYSTEM_PROMPT,
         user_message=f"Wiki knowledge base:\n\n{context}\n\n---\n\nQuestion: {question}",
         max_tokens=2048,
+        model=CLAUDE,
+        phase="query",
+        label="wiki-query",
     )
 
     return {
