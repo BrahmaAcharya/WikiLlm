@@ -1,0 +1,3 @@
+- Check every exercise has correct rep count and load
+- Verify accessory and finisher exercises are included
+- Confirm warm-up work is not omitted
